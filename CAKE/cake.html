@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cart with Quantity, Images & Login + Coupon</title>
+  <style>
+    * { box-sizing: border-box; }
+    body, html {
+      margin: 0;
+      font-family: sans-serif;
+      background: linear-gradient(to right, #ff9a9e, #fad0c4);
+      padding: 20px;
+    }
+
+    .main-heading {
+      text-align: center;
+      font-size: 3rem;
+      margin-bottom: 30px;
+      color: white;
+      text-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+      animation: fadeSlideIn 1.2s ease-out forwards;
+      opacity: 0;
+    }
+
+    @keyframes fadeSlideIn {
+      0% { opacity: 0; transform: translateY(-30px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .wrapper {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 90%;
+    }
+
+    .card {
+      width: 280px;
+      height: 320px;
+      border-radius: 15px;
+      background: white;
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      transition: 0.4s;
+      box-shadow: 0px 7px 10px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+    }
+
+    .card:hover { transform: translateY(-10px); }
+    .card::before {
+      content: "";
+      position: absolute;
+      width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 1;
+      transition: 0.5s;
+      opacity: 0;
+    }
+    .card:hover::before { opacity: 1; }
+
+    .card img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      position: absolute;
+      top: 0; left: 0;
+      border-radius: 15px;
+    }
+
+    .info {
+      position: relative;
+      z-index: 2;
+      color: white;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: 0.5s;
+    }
+
+    .card:hover .info {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .info button {
+      padding: 8px 12px;
+      border: none;
+      background: white;
+      color: black;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .info button:hover {
+      background: dodgerblue;
+      color: white;
+    }
+
+    .cart-icon {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      cursor: pointer;
+      font-size: 32px;
+      z-index: 1001;
+    }
+
+    .cart-icon span {
+      background-color: red;
+      color: white;
+      font-size: 14px;
+      padding: 2px 6px;
+      border-radius: 50%;
+      position: absolute;
+      top: -8px;
+      right: -8px;
+    }
+
+    #cart {
+      position: fixed;
+      top: 0;
+      right: -400px;
+      height: 100%;
+      background: white;
+      width: 340px;
+      padding: 20px;
+      box-shadow: -2px 0 10px rgba(0,0,0,0.2);
+      transition: right 0.3s ease-in-out;
+      z-index: 1000;
+      overflow-y: auto;
+    }
+
+    #cart.show {
+      right: 0;
+    }
+
+    #cart ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    #cart li {
+      display: flex;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 10px;
+    }
+
+    #cart img {
+      width: 40px;
+      height: 40px;
+      border-radius: 5px;
+    }
+
+    .cart-controls {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 15px;
+    }
+
+    button {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .checkout-btn {
+      background-color: #4CAF50;
+      color: white;
+    }
+
+    .clear-btn {
+      background-color: #f44336;
+      color: white;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 10;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+    }
+
+    .modal-content {
+      background: white;
+      padding: 20px;
+      margin: 10% auto;
+      width: 300px;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .modal-content input {
+      margin: 10px 0;
+      width: 90%;
+      padding: 8px;
+    }
+
+    .modal-content button {
+      margin-top: 10px;
+    }
+
+    .home-button {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 1001;
+      padding: 8px 12px;
+      background-color: #333;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    @keyframes fadeOut {
+      0% {opacity:1;}
+      100% {opacity:0; transform:translate(-50%, -100%);}
+    }
+  </style>
+</head>
+<body>
+
+  <button class="home-button" onclick="goHome()">⬅ Home</button>
+
+  <div class="cart-icon" onclick="toggleCart()">
+    🛒
+    <span id="cart-count">0</span>
+  </div>
+
+  <div id="cart">
+    <h3>Your Cart</h3>
+    <div style="margin:10px 0;">
+      <button onclick="applyCoupon()" style="padding:5px; width:100%;">Apply Coupon</button>
+    </div>
+    <ul id="cart-items"></ul>
+    <strong>Total: ₹<span id="total">0</span></strong>
+    <div class="cart-controls">
+      <button class="clear-btn" onclick="clearCart()">Clear</button>
+      <button class="checkout-btn" onclick="openLogin()">Checkout</button>
+    </div>
+  </div>
+
+  <div class="modal" id="loginModal">
+    <div class="modal-content">
+      <h2>Login</h2>
+      <input type="text" id="username" placeholder="Username" />
+      <input type="password" id="password" placeholder="Password" />
+      <button onclick="processLogin()">Login & Checkout</button>
+    </div>
+  </div>
+
+  <div class="modal" id="successModal">
+    <div class="modal-content">
+      <h2>✅ Checkout Successful</h2>
+      <p>Thanks for your purchase!</p>
+      <button onclick="closeSuccess()">Close</button>
+    </div>
+  </div>
+
+  <h1 class="main-heading">WELCOME TO CRèMe & CRUMB</h1>
+
+  <!-- All Product Cards -->
+  <div class="wrapper">
+    <div class="card"><img src="6.jpg" alt="WHITE FOREST"/><div class="info"><h3>WHITE FOREST</h3><p>₹3050</p><button onclick="addToCart('WHITE FOREST',3050,'6.jpg')">ADD TO CART</button></div></div>
+    <div class="card"><img src="2.jpg" alt="STRAWBERRY"/><div class="info"><h3>STRAWBERRY</h3><p>₹1000</p><button onclick="addToCart('STRAWBERRY',1000,'2.jpg')">ADD TO CART</button></div></div>
+    <div class="card"><img src="3.jpg" alt="CASATA"/><div class="info"><h3>CASATA</h3><p>₹1550</p><button onclick="addToCart('CASATA',1550,'3.jpg')">ADD TO CART</button></div></div>
+    <div class="card"><img src="4.jpg" alt="RED VELVET"/><div class="info"><h3>RED VELVET</h3><p>₹2050</p><button onclick="addToCart('RED VELVET',2050,'4.jpg')">ADD TO CART</button></div></div>
+    <div class="card"><img src="5.jpg" alt="WHITE STRAWBERRY"/><div class="info"><h3>WHITE STRAWBERRY</h3><p>₹1550</p><button onclick="addToCart('WHITE STRAWBERRY',1550,'5.jpg')">ADD TO CART</button></div></div>
+    <div class="card"><img src="8.jpg" alt="CHOCO CHIP"/><div class="info"><h3>CHOCO CHIP</h3><p>₹1650</p><button onclick="addToCart('CHOCO CHIP',1650,'8.jpg')">ADD TO CART</button></div></div>
+    <div class="card"><img src="CAKE PHOTOS.jpg" alt="RED BERRY"/><div class="info"><h3>RED BERRY</h3><p>₹950</p><button onclick="addToCart('RED BERRY',950,'CAKE PHOTOS.jpg')">ADD TO CART</button></div></div>
+    <div class="card"><img src="1.jpg" alt="CHOCO LAVA"/><div class="info"><h3>CHOCO LAVA</h3><p>₹1850</p><button onclick="addToCart('CHOCO LAVA',1850,'1.jpg')">ADD TO CART</button></div></div>
+  </div>
+
+  <script>
+    const cart = [];
+    let couponApplied=false;
+
+    function toggleCart(){ document.getElementById('cart').classList.toggle('show'); }
+
+    function addToCart(name,price,img){
+      const item=cart.find(i=>i.name===name);
+      if(item) item.qty+=1; else cart.push({name,price,img,qty:1});
+      renderCart(couponApplied);
+      updateCartCount();
+    }
+
+    function renderCart(coupon=false){
+      const cartItems=document.getElementById('cart-items');
+      const totalSpan=document.getElementById('total');
+      cartItems.innerHTML='';
+      let total=0;
+      cart.forEach(item=>{
+        const li=document.createElement('li');
+        li.innerHTML=`<img src="${item.img}" alt="${item.name}"><span>${item.name} x${item.qty} - ₹${item.price*item.qty}</span>`;
+        cartItems.appendChild(li);
+        total+=item.price*item.qty;
+      });
+      if(coupon) total-=50;
+      if(total<0) total=0;
+      totalSpan.textContent=total;
+    }
+
+    function updateCartCount(){
+      const count=cart.reduce((sum,item)=>sum+item.qty,0);
+      document.getElementById('cart-count').textContent=count;
+    }
+
+    function clearCart(){ cart.length=0; couponApplied=false; renderCart(); updateCartCount(); }
+
+    function openLogin(){ if(cart.length===0){ alert("Your cart is empty!"); return;} document.getElementById('loginModal').style.display='block'; }
+
+    function processLogin(){
+      const user=document.getElementById('username').value.trim();
+      const pass=document.getElementById('password').value.trim();
+      if(user&&pass){
+        document.getElementById('loginModal').style.display='none';
+        cart.length=0; couponApplied=false;
+        renderCart(); updateCartCount();
+        document.getElementById('successModal').style.display='block';
+      } else alert("Please fill in both fields.");
+    }
+
+    function closeSuccess(){ document.getElementById('successModal').style.display='none'; }
+    function goHome(){ window.location.href="index.html"; }
+
+    function applyCoupon(){
+      if(couponApplied){ alert('Coupon already applied!'); return; }
+      const code=prompt("Enter coupon code:");
+      if(code && code.toLowerCase()==='akash50'){
+        couponApplied=true;
+        renderCart(true);
+        showCelebration();
+      } else alert("Invalid coupon!");
+    }
+
+    function showCelebration(){
+      const confetti=document.createElement('div');
+      confetti.innerHTML='🎉🎊 Coupon Applied! 🎊🎉';
+      confetti.style.position='fixed';
+      confetti.style.top='40%';
+      confetti.style.left='50%';
+      confetti.style.transform='translate(-50%,-50%)';
+      confetti.style.fontSize='2rem';
+      confetti.style.background='rgba(255,255,255,0.8)';
+      confetti.style.padding='20px';
+      confetti.style.borderRadius='15px';
+      confetti.style.zIndex='2000';
+      confetti.style.animation='fadeOut 3s forwards';
+      document.body.appendChild(confetti);
+      setTimeout(()=>confetti.remove(),3000);
+    }
+
+    window.onclick=function(event){
+      const loginModal=document.getElementById('loginModal');
+      const successModal=document.getElementById('successModal');
+      if(event.target===loginModal) loginModal.style.display="none";
+      if(event.target===successModal) successModal.style.display="none";
+    }
+  </script>
+</body>
+</html>
